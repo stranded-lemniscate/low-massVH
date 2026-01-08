@@ -1,6 +1,7 @@
 import awkward as ak
 from pathlib import Path
 import numpy as np
+import glob
 # import matplotlib
 # matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -13,6 +14,27 @@ def load_config(config_file):
 
 def load_data(file_path):
     return ak.from_parquet(file_path) #, row_groups=15
+
+def load_data_safe(file_path):
+    # Get all parquet files in the directory
+    parquet_files = glob.glob(f"{file_path}/*.parquet")
+    
+    if not parquet_files:
+        raise FileNotFoundError(f"No parquet files found in {file_path}")
+    
+    # Load each file individually and concatenate
+    arrays = []
+    for file in parquet_files:
+        try:
+            arr = ak.from_parquet(file)
+            arrays.append(arr)
+        except Exception as e:
+            print(f"Warning: Failed to load {file}: {e}")
+    
+    if arrays:
+        return ak.concatenate(arrays)
+    else:
+        raise RuntimeError("No files could be loaded successfully")
 
 def load_mc_samples(processes, base_path):
     MC_dict = {}
